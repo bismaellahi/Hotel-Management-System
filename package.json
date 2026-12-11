@@ -2,7 +2,14 @@
   "name": "hotel-management-system",
   "version": "1.0.0",
   "main": "server.js",
-  "engines": { "node": "22.x" },
-  "scripts": { "start": "node server.js" },
-  "dependencies": { "express": "^4.19.2" }
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "@libsql/client": "^0.15.0"
+  }
 }

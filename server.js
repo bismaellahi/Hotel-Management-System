@@ -3,6 +3,8 @@ const { DatabaseSync } = require('node:sqlite');
 const crypto = require('crypto');
 const path = require('path');
 
+try { process.loadEnvFile(path.join(__dirname, '.env')); } catch (e) {}
+
 const app = express();
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -68,8 +70,8 @@ const SERVICES = [
   { id: 'extrabed', name: 'Extra Bed', price: 1500 }
 ];
 
-const ADMIN = { username: 'bisma', password: 'admin123' };
-const SECRET = process.env.TOKEN_SECRET || 'hotel-demo-secret-change-me';
+const ADMIN = { username: process.env.ADMIN_USER, password: process.env.ADMIN_PASS };
+const SECRET = process.env.TOKEN_SECRET || crypto.randomBytes(32).toString('hex');
 const sign = exp => crypto.createHmac('sha256', SECRET).update(String(exp)).digest('hex');
 function makeToken() {
   const exp = Date.now() + 12 * 3600 * 1000;
@@ -90,7 +92,7 @@ function adminOnly(req, res, next) {
 
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body;
-  if (username === ADMIN.username && password === ADMIN.password) {
+  if (ADMIN.username && ADMIN.password && username === ADMIN.username && password === ADMIN.password) {
     return res.json({ token: makeToken() });
   }
   res.status(401).json({ error: 'Wrong username or password' });
@@ -186,10 +188,18 @@ app.get('/api/calendar', (req, res) => {
   res.json(out);
 });
 
+const todayPK = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' });
+const isDate = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
+
 app.post('/api/bookings', (req, res) => {
   const { room_id, guest_name, phone, check_in, check_out, services } = req.body;
   if (!room_id || !guest_name || !phone || !check_in || !check_out)
     return res.status(400).json({ error: 'All fields required' });
+
+  if (!isDate(check_in) || !isDate(check_out))
+    return res.status(400).json({ error: 'Invalid date' });
+  if (check_in < todayPK())
+    return res.status(400).json({ error: 'Check-in date cannot be in the past' });
 
   const nights = Math.round((new Date(check_out) - new Date(check_in)) / 86400000);
   if (isNaN(nights) || nights < 1)
@@ -273,10 +283,10 @@ app.post('/api/reviews', (req, res) => {
 
   const booking = db.prepare(`
     SELECT * FROM bookings
-    WHERE id = ? AND room_id = ? AND phone = ? AND status = 'confirmed'`)
+    WHERE id = ? AND room_id = ? AND phone = ? AND status = 'confirmed' AND stage = 'checked_out'`)
     .get(booking_id, room_id, String(phone).trim());
   if (!booking)
-    return res.status(400).json({ error: 'Booking ID and phone number do not match a confirmed booking for this room' });
+    return res.status(400).json({ error: 'Booking ID and phone number do not match a checked-out stay in this room' });
 
   const already = db.prepare('SELECT id FROM reviews WHERE booking_id = ?').get(booking_id);
   if (already)

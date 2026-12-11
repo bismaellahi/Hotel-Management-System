@@ -263,6 +263,28 @@ app.put('/api/bookings/:id/stage', adminOnly, (req, res) => {
   res.json({ message: 'Guest is now ' + next.replace('_', ' '), stage: next });
 });
 
+function findMine({ booking_id, phone }) {
+  return db.prepare(`
+    SELECT b.*, r.room_number, r.type, r.capacity
+    FROM bookings b JOIN rooms r ON r.id = b.room_id
+    WHERE b.id = ? AND b.phone = ?`).get(Number(booking_id) || 0, String(phone || '').trim());
+}
+
+app.post('/api/my-booking', (req, res) => {
+  const b = findMine(req.body);
+  if (!b) return res.status(404).json({ error: 'No booking matches this ID and phone number' });
+  res.json(b);
+});
+
+app.post('/api/my-booking/cancel', (req, res) => {
+  const b = findMine(req.body);
+  if (!b) return res.status(404).json({ error: 'No booking matches this ID and phone number' });
+  if (b.status !== 'confirmed' || b.stage !== 'booked')
+    return res.status(400).json({ error: 'This booking can no longer be cancelled' });
+  db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(b.id);
+  res.json({ message: 'Booking cancelled' });
+});
+
 app.get('/api/reviews', (req, res) => {
   const base = `
     SELECT rv.id, rv.guest_name, rv.rating, rv.comment, rv.created_at, r.room_number

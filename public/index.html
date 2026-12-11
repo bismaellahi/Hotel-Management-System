@@ -196,7 +196,7 @@ input:focus,select:focus{border-color:#bd9654;box-shadow:0 0 0 3px rgba(189,150,
 .dc.top{border-color:#c5a36d;background:linear-gradient(180deg,#fffaf0,#fff)}
 .split{background:#faf6ed;border-color:#c5a36d}
 .map{border-radius:20px;background:radial-gradient(ellipse at 50% 0%,#284b70,#0b1d34 70%)}
-.map .mut{color:#c1cede}
+.map h3{color:#fff}.map .mut{color:#c1cede}
 .flr{background:#1a3b60;border-bottom-color:#bd9654}
 .fl{background:#102746;color:#d0d9e5}
 .win.on{background:linear-gradient(#f4dfb2,#c9a15d);box-shadow:0 0 18px rgba(226,197,142,.45)}
@@ -237,7 +237,7 @@ footer b{color:#fff}
 </style></head>
 <body>
 <header><h1><svg viewBox="0 0 40 40" width="34" height="34" fill="#e8b960" aria-hidden="true"><path d="M20 3 L20 8"/><circle cx="20" cy="4.5" r="1.8"/><path d="M11 24 C11 14 16 9 20 9 C24 9 29 14 29 24 Z"/><rect x="9" y="24" width="22" height="10"/><rect x="3" y="14" width="3.6" height="20" rx="1.4"/><rect x="33.4" y="14" width="3.6" height="20" rx="1.4"/><path d="M3 14 Q4.8 9 6.6 14 Z"/><path d="M33.4 14 Q35.2 9 37 14 Z"/><rect x="1" y="34" width="38" height="3" rx="1"/></svg><b>Taj <span>Mahal</span></b></h1>
-<nav><a onclick="show('home')">Home</a><a onclick="show('home',1)">Rooms</a><a onclick="show('reviews')">Reviews</a><a onclick="show('admin')">Admin</a></nav></header>
+<nav><a onclick="show('home')">Home</a><a onclick="show('home',1)">Rooms</a><a onclick="show('mine')">My Booking</a><a onclick="show('reviews')">Reviews</a><a onclick="show('admin')">Admin</a></nav></header>
 
 <div id="home">
 <div class="hero"><i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i><svg class="taj" viewBox="0 -20 800 280" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><g fill="rgba(255,255,255,.13)">
@@ -280,6 +280,14 @@ footer b{color:#fff}
 <div class="rooms" id="rooms"></div>
 <div id="wall" class="hide"><h2 class="sec-t" style="margin-top:0">What our guests say</h2><p class="sec-s">Real reviews from verified bookings.</p><div class="marq"><div class="track" id="trk"></div></div></div>
 </div></div>
+
+<div id="mine" class="wrap hide">
+<div class="card" style="margin-top:36px"><h3>My booking</h3>
+<p class="mut">Enter your booking ID and the phone number you booked with.</p>
+<div class="row"><div><label>Booking ID</label><input id="myId"></div>
+<div><label>Phone</label><input id="myPhone" onkeydown="if(event.key=='Enter')findMine()"></div>
+<button class="btn gold" onclick="findMine()">Find booking</button></div></div>
+<div class="card hide" id="myRes"></div></div>
 
 <div id="reviews" class="wrap hide">
 <div class="card" style="margin-top:36px"><h3>Write a review</h3>
@@ -467,6 +475,27 @@ async function confirmBook(){
   render();drawMap()
  }catch(e){alert(e.message)}}
 
+/* ---------- my booking ---------- */
+let mine=null;
+const myKey=()=>JSON.stringify({booking_id:$('myId').value.replace('#','').trim(),phone:$('myPhone').value.trim()});
+async function findMine(){
+ const o=$('myRes');o.classList.remove('hide');
+ try{mine=await api('/api/my-booking',{method:'POST',body:myKey()});const b=mine;
+  o.innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Room</th><td>${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Stay</th><td>${b.check_in} to ${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr><tr><th>Total</th><td>${rs(b.total)}</td></tr><tr><th>Status</th><td><span class="tag">${stage(b)}</span></td></tr></table><br>`+
+  (b.status=='confirmed'?'<button class="btn gold" onclick="showReceipt()">View receipt</button> ':'')+
+  (b.status=='confirmed'&&b.stage=='booked'?'<button class="btn ghost" onclick="cancelMine()">Cancel booking</button>':'')
+ }catch(e){o.innerHTML='<p>'+esc(e.message)+'</p>'}}
+async function cancelMine(){
+ if(!confirm('Cancel this booking?'))return;
+ try{await api('/api/my-booking/cancel',{method:'POST',body:JSON.stringify({booking_id:mine.id,phone:mine.phone})});
+  await findMine();render();drawMap()
+ }catch(e){alert(e.message)}}
+function showReceipt(){const b=mine;
+ $('rId').textContent='#'+b.id;$('rDate').textContent=b.created_at.slice(0,10);$('cdn').innerHTML='';
+ $('doneTxt').innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Phone</th><td>${esc(b.phone)}</td></tr><tr><th>Room</th><td>Room ${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Check-in</th><td>${b.check_in}</td></tr><tr><th>Check-out</th><td>${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr></table><div class="sub">CHARGES</div><table><tr class="tt"><th>Total payable</th><th class="r">${rs(b.total)}</th></tr></table>`;
+ $('qr').innerHTML=qrSvg(String(b.id));
+ $('bf').classList.add('hide');$('done').classList.remove('hide');$('modal').classList.remove('hide')}
+
 /* ---------- reviews ---------- */
 async function loadReviews(){
  await render();
@@ -530,7 +559,7 @@ async function adminRevs(){
 async function delRev(id){if(confirm('Delete this review?')){await api('/api/reviews/'+id,{method:'DELETE'});adminRevs()}}
 
 function show(id,scroll){
- ['home','reviews','admin'].forEach(s=>$(s).classList.toggle('hide',s!=id));
+ ['home','mine','reviews','admin'].forEach(s=>$(s).classList.toggle('hide',s!=id));
  if(id=='admin')adminInit();
  if(id=='reviews')loadReviews();
  if(scroll)$('rooms').scrollIntoView({behavior:'smooth',block:'center'});else window.scrollTo(0,0)}
@@ -671,7 +700,7 @@ async function reply(t){t=t.toLowerCase();
  if(/wifi|parking|facilit/.test(t))return 'Free WiFi, secure parking, 24/7 room service and air conditioning in every room.';
  if(/review|rating/.test(t))return 'Open the Reviews page and enter your booking ID and phone number to rate your room.';
  if(/book|reserve|booking/.test(t))return 'On the home page, choose your dates, click "Book now" on a room, pick any extra services and confirm. You will receive a QR code and a printable receipt.';
- if(/cancel|refund/.test(t))return 'To cancel a booking, please contact the reception with your booking ID.';
+ if(/cancel|refund/.test(t))return 'To cancel, open My Booking and enter your booking ID and phone number.';
  if(/qr|scan/.test(t))return 'You get a QR code when your booking is confirmed. Show it at the reception for a quick check-in.';
  if(/thank|shukriya|shukria/.test(t))return 'You are welcome! Happy to help. *dances*';
  return 'Sorry, I did not understand that. Try asking about prices, available rooms, a room for your group, services or timings.'}

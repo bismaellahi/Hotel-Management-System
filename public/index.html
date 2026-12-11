@@ -264,6 +264,9 @@ footer b{color:#fff}
 <div class="row"><div><label>Check-in</label><input type="date" id="sin"></div>
 <div><label>Check-out</label><input type="date" id="sout"></div>
 <button class="btn gold" onclick="render(true)">Search</button><button class="btn ghost" onclick="clearS()">Show all</button></div></div>
+<h2 class="sec-t">Find your perfect room</h2><p class="sec-s">Who is travelling? We'll show the rooms that fit.</p>
+<div class="moods" id="moods"></div>
+<div class="rooms" id="rooms"></div>
 <div class="card deal"><h3>Deal Finder: cheapest stay in the next 30 days</h3>
 <p class="mut" style="margin:0 0 6px">Tell us how long and how many guests. We scan every room and every date for the lowest price.</p>
 <div class="row"><div><label>Nights</label><select id="dn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></div>
@@ -276,9 +279,6 @@ footer b{color:#fff}
 <div id="bld"></div></div>
 <h2 class="sec-t">Stay packages</h2><p class="sec-s">Ready-made bundles. One click picks the room and the extras for you.</p>
 <div class="dgrid" id="packs"></div>
-<h2 class="sec-t">Find your perfect room</h2><p class="sec-s">Who is travelling? We'll show the rooms that fit.</p>
-<div class="moods" id="moods"></div>
-<div class="rooms" id="rooms"></div>
 <div id="wall" class="hide"><h2 class="sec-t" style="margin-top:0">What our guests say</h2><p class="sec-s">Real reviews from verified bookings.</p><div class="marq"><div class="track" id="trk"></div></div></div>
 </div></div>
 
@@ -319,7 +319,7 @@ footer b{color:#fff}
 <div id="scanBox" class="hide" style="margin-top:14px"><video id="cam" playsinline muted style="width:100%;max-width:420px;border-radius:12px;display:block"></video><br><button class="btn ghost" onclick="stopScan()">Stop camera</button></div></div>
 <div class="card hide" id="res"></div></div>
 
-<div id="t-books" class="hide"><div class="card"><h3>All bookings</h3><div style="overflow-x:auto"><table id="allB"></table></div></div></div>
+<div id="t-books" class="hide"><div class="card"><h3>All bookings</h3><button class="btn sm gold" onclick="exportCsv()">Download CSV</button><div style="overflow-x:auto"><table id="allB"></table></div></div></div>
 
 <div id="t-rooms" class="hide"><div class="card"><h3>Add a room</h3>
 <div class="row"><div><label>Room number</label><input id="rn"></div><div><label>Type</label><input id="rt"></div>
@@ -427,7 +427,7 @@ async function render(filter){
   list=list.filter(MOODS[mood].fn);
   $('rooms').innerHTML=list.length?list.map((r,n)=>{
    const free=!ok||avail.has(r.id);
-   return `<div class="rc" style="--i:${n}"><div class="rv ${tone(r.type)}" data-n="${esc(r.room_number)}">${BED}<span class="tag">${esc(r.type)}</span>${mood!='all'?'<span class="fit">Great match</span>':''}</div>
+   return `<div class="rc" style="--i:${n}"><div class="rv ${tone(r.type)}" data-n="${esc(r.room_number)}"${r.image_url?` style="background:url(${r.image_url}) center/cover"`:''}>${r.image_url?'':BED}<span class="tag">${esc(r.type)}</span>${mood!='all'?'<span class="fit">Great match</span>':''}</div>
    <div class="rb"><h3>Room ${esc(r.room_number)}</h3><p class="mut">Sleeps ${r.capacity} &middot; ${stars(r)}</p>
    <div class="am"><span>WiFi</span><span>AC</span><span>Parking</span></div>
    <div class="price">${ok&&free?rs(quotes[r.id])+' <small>total</small>':'<small>From</small> '+rs(r.price)+' <small>/ night</small>'}</div>`+
@@ -483,7 +483,7 @@ const myKey=()=>JSON.stringify({booking_id:$('myId').value.replace('#','').trim(
 async function findMine(){
  const o=$('myRes');o.classList.remove('hide');
  try{mine=await api('/api/my-booking',{method:'POST',body:myKey()});const b=mine;
-  o.innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Room</th><td>${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Stay</th><td>${b.check_in} to ${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr><tr><th>Total</th><td>${rs(b.total)}</td></tr><tr><th>Status</th><td><span class="tag">${stage(b)}</span></td></tr></table><br>`+
+  o.innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Room</th><td>${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Stay</th><td>${b.check_in} to ${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr><tr><th>Total</th><td>${rs(b.total)}</td></tr><tr><th>Payment</th><td>${esc(b.payment)}</td></tr><tr><th>Status</th><td><span class="tag">${stage(b)}</span></td></tr></table><br>`+
   (b.status=='confirmed'?'<button class="btn gold" onclick="showReceipt()">View receipt</button> ':'')+
   (b.status=='confirmed'&&b.stage=='booked'?'<button class="btn ghost" onclick="cancelMine()">Cancel booking</button>':'')
  }catch(e){o.innerHTML='<p>'+esc(e.message)+'</p>'}}
@@ -530,6 +530,16 @@ async function startScan(){
    if(q&&/^\d+$/.test(q.data)){$('bid').value=q.data;stopScan();return lookup()}}
   requestAnimationFrame(tick)})()}
 function stopScan(){if(camStream)camStream.getTracks().forEach(t=>t.stop());camStream=null;$('scanBox').classList.add('hide')}
+async function setPay(id,payment){try{await api(`/api/bookings/${id}/payment`,{method:'PUT',body:JSON.stringify({payment})})}catch(e){alert(e.message)}}
+async function markReady(id){try{await api('/api/rooms/'+id,{method:'PUT',body:JSON.stringify({housekeeping:'ready'})});adminRooms()}catch(e){alert(e.message)}}
+async function editPrice(id,old){const price=prompt('New price per night',old);if(price===null)return;
+ try{await api('/api/rooms/'+id,{method:'PUT',body:JSON.stringify({price:+price})});adminRooms();render()}catch(e){alert(e.message)}}
+async function exportCsv(){
+ const bk=await api('/api/bookings'),keys=['id','guest_name','phone','room_number','check_in','check_out','services','total','payment','status','stage'];
+ const cell=v=>{let t=String(v??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([[keys.join(',')].concat(bk.map(b=>keys.map(k=>cell(b[k])).join(','))).join('\n')],{type:'text/csv'}));
+ a.download='bookings.csv';a.click();URL.revokeObjectURL(a.href)}
 function tab(n){['dash','desk','books','rooms','revs'].forEach(t=>$('t-'+t).classList.toggle('hide',t!=n));
  ({dash,books,rooms:adminRooms,revs:adminRevs}[n]||(()=>{}))()}
 
@@ -549,21 +559,29 @@ async function lookup(){
  const o=$('res');o.classList.remove('hide');
  try{const b=await api('/api/bookings/'+encodeURIComponent($('bid').value.trim()));
   const next=b.status=='confirmed'?(b.stage=='booked'?'Check in guest':b.stage=='checked_in'?'Check out guest':''):'';
-  o.innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Room</th><td>${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Stay</th><td>${b.check_in} to ${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr><tr><th>Total</th><td>${rs(b.total)}</td></tr><tr><th>Status</th><td><span class="tag">${stage(b)}</span></td></tr></table><br>`+
+  o.innerHTML=`<table><tr><th>Guest</th><td>${esc(b.guest_name)}</td></tr><tr><th>Room</th><td>${esc(b.room_number)} (${esc(b.type)})</td></tr><tr><th>Stay</th><td>${b.check_in} to ${b.check_out}</td></tr><tr><th>Services</th><td>${esc(b.services||'None')}</td></tr><tr><th>Total</th><td>${rs(b.total)}</td></tr><tr><th>Payment</th><td>${b.payment=='paid'?'Paid':b.payment=='advance'?'Advance paid':'Pay at the hotel'}</td></tr><tr><th>Status</th><td><span class="tag">${stage(b)}</span></td></tr></table><br>`+
   (next?`<button class="btn" onclick="advance(${b.id})">${next}</button>`:'')
  }catch(e){o.innerHTML='<p>'+esc(e.message)+'</p>'}}
 async function advance(id){try{await api(`/api/bookings/${id}/stage`,{method:'PUT'});lookup()}catch(e){alert(e.message)}}
 
 async function books(){
  const bk=await api('/api/bookings');
- $('allB').innerHTML='<tr><th>ID</th><th>Guest</th><th>Phone</th><th>Room</th><th>Stay</th><th>Services</th><th>Total</th><th>Status</th><th></th></tr>'+
- bk.map(b=>`<tr><td>${b.id}</td><td>${esc(b.guest_name)}</td><td>${esc(b.phone)}</td><td>${esc(b.room_number)}</td><td>${b.check_in} to ${b.check_out}</td><td>${esc(b.services||'-')}</td><td>${rs(b.total)}</td><td><span class="tag">${stage(b)}</span></td><td>${b.status=='confirmed'&&b.stage=='booked'?`<button class="btn sm" onclick="cancelB(${b.id})">Cancel</button>`:''}</td></tr>`).join('')}
+ $('allB').innerHTML='<tr><th>ID</th><th>Guest</th><th>Phone</th><th>Room</th><th>Stay</th><th>Services</th><th>Total</th><th>Payment</th><th>Status</th><th></th></tr>'+
+ bk.map(b=>`<tr><td>${b.id}</td><td>${esc(b.guest_name)}</td><td>${esc(b.phone)}</td><td>${esc(b.room_number)}</td><td>${b.check_in} to ${b.check_out}</td><td>${esc(b.services||'-')}</td><td>${rs(b.total)}</td><td><select onchange="setPay(${b.id},this.value)">${['unpaid','advance','paid'].map(p=>`<option ${p==b.payment?'selected':''}>${p}</option>`).join('')}</select></td><td><span class="tag">${stage(b)}</span></td><td>${b.status=='confirmed'&&b.stage=='booked'?`<button class="btn sm" onclick="cancelB(${b.id})">Cancel</button>`:''}</td></tr>`).join('')}
 async function cancelB(id){if(confirm('Cancel this booking?')){await api(`/api/bookings/${id}/cancel`,{method:'PUT'});books()}}
 
 async function adminRooms(){
  const r=await api('/api/rooms');
- $('rl').innerHTML='<tr><th>Room</th><th>Type</th><th>Price</th><th>Capacity</th><th></th></tr>'+
- r.map(x=>`<tr><td>${esc(x.room_number)}</td><td>${esc(x.type)}</td><td>${rs(x.price)}</td><td>${x.capacity}</td><td><button class="btn sm" onclick="delRoom(${x.id})">Delete</button></td></tr>`).join('')}
+ $('rl').innerHTML='<tr><th>Room</th><th>Type</th><th>Price</th><th>Capacity</th><th>Cleaning</th><th></th></tr>'+
+ r.map(x=>`<tr><td>${esc(x.room_number)}</td><td>${esc(x.type)}</td><td>${rs(x.price)}</td><td>${x.capacity}</td><td>${x.housekeeping=='cleaning'?`<button class="btn sm gold" onclick="markReady(${x.id})">Mark ready</button>`:'<span class="tag">Ready</span>'}</td><td><button class="btn sm ghost" onclick="editPrice(${x.id},${x.price})">Edit price</button> <button class="btn sm ghost" onclick="pickPhoto(${x.id})">${x.image_url?'Change photo':'Add photo'}</button> <button class="btn sm" onclick="delRoom(${x.id})">Delete</button></td></tr>`).join('')}
+function pickPhoto(id){
+ const f=document.createElement('input');f.type='file';f.accept='image/*';
+ f.onchange=()=>{const file=f.files[0];if(!file)return;const img=new Image();
+  img.onload=async()=>{const w=Math.min(900,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');
+   c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);
+   try{await api('/api/rooms/'+id,{method:'PUT',body:JSON.stringify({image_url:c.toDataURL('image/jpeg',0.7)})});adminRooms();render()}catch(e){alert(e.message)}};
+  img.src=URL.createObjectURL(file)};
+ f.click()}
 async function addRoom(){
  try{await api('/api/rooms',{method:'POST',body:JSON.stringify({room_number:$('rn').value.trim(),type:$('rt').value.trim(),price:+$('rp').value,capacity:+$('rc').value})});
   ['rn','rt','rp','rc'].forEach(i=>$(i).value='');adminRooms();render()

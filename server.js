@@ -6,7 +6,7 @@ const path = require('path');
 try { process.loadEnvFile(path.join(__dirname, '.env')); } catch (e) {}
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: '1mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const client = createClient({
@@ -69,6 +69,10 @@ await db.exec(`
 try { await db.exec("ALTER TABLE bookings ADD COLUMN services TEXT NOT NULL DEFAULT ''"); } catch (e) {}
 try { await db.exec("ALTER TABLE bookings ADD COLUMN services_total REAL NOT NULL DEFAULT 0"); } catch (e) {}
 try { await db.exec("ALTER TABLE bookings ADD COLUMN stage TEXT NOT NULL DEFAULT 'booked'"); } catch (e) {}
+
+try { await db.exec("ALTER TABLE bookings ADD COLUMN payment TEXT NOT NULL DEFAULT 'unpaid'"); } catch (e) {}
+try { await db.exec("ALTER TABLE rooms ADD COLUMN image_url TEXT NOT NULL DEFAULT ''"); } catch (e) {}
+try { await db.exec("ALTER TABLE rooms ADD COLUMN housekeeping TEXT NOT NULL DEFAULT 'ready'"); } catch (e) {}
 
 if ((await db.prepare('SELECT COUNT(*) AS c FROM rooms').get()).c === 0) {
   const ins = db.prepare('INSERT OR IGNORE INTO rooms (room_number, type, price, capacity) VALUES (?,?,?,?)');
@@ -290,7 +294,14 @@ app.put('/api/bookings/:id/stage', adminOnly, async (req, res) => {
   const next = { booked: 'checked_in', checked_in: 'checked_out' }[b.stage];
   if (b.status !== 'confirmed' || !next)
     return res.status(400).json({ error: 'This booking cannot move to the next stage' });
+  if (next === 'checked_in') {
+    const room = await db.prepare('SELECT housekeeping FROM rooms WHERE id = ?').get(b.room_id);
+    if (room.housekeeping === 'cleaning')
+      return res.status(400).json({ error: 'Room is still being cleaned. Mark it ready in the Rooms tab.' });
+  }
   await db.prepare('UPDATE bookings SET stage = ? WHERE id = ?').run(next, b.id);
+  if (next === 'checked_out')
+    await db.prepare("UPDATE rooms SET housekeeping = 'cleaning' WHERE id = ?").run(b.room_id);
   res.json({ message: 'Guest is now ' + next.replace('_', ' '), stage: next });
 });
 
@@ -314,6 +325,31 @@ app.post('/api/my-booking/cancel', async (req, res) => {
     return res.status(400).json({ error: 'This booking can no longer be cancelled' });
   await db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(b.id);
   res.json({ message: 'Booking cancelled' });
+});
+
+app.put('/api/bookings/:id/payment', adminOnly, async (req, res) => {
+  const { payment } = req.body;
+  if (!['unpaid', 'advance', 'paid'].includes(payment))
+    return res.status(400).json({ error: 'Invalid payment status' });
+  await db.prepare('UPDATE bookings SET payment = ? WHERE id = ?').run(payment, req.params.id);
+  res.json({ message: 'Payment updated' });
+});
+
+app.put('/api/rooms/:id', adminOnly, async (req, res) => {
+  const price = Number(req.body.price);
+  if (req.body.price !== undefined) {
+    if (!(price > 0)) return res.status(400).json({ error: 'Price must be more than 0' });
+    await db.prepare('UPDATE rooms SET price = ? WHERE id = ?').run(price, req.params.id);
+  }
+  if (req.body.image_url !== undefined) {
+    const img = String(req.body.image_url);
+    if (img !== '' && !(img.startsWith('data:image/jpeg;base64,') && img.length < 400000))
+      return res.status(400).json({ error: 'Photo must be a JPEG under 300 KB' });
+    await db.prepare('UPDATE rooms SET image_url = ? WHERE id = ?').run(img, req.params.id);
+  }
+  if (req.body.housekeeping === 'ready')
+    await db.prepare("UPDATE rooms SET housekeeping = 'ready' WHERE id = ?").run(req.params.id);
+  res.json({ message: 'Room updated' });
 });
 
 app.get('/api/reviews', async (req, res) => {

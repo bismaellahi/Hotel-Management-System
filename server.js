@@ -158,9 +158,14 @@ app.post('/api/rooms', adminOnly, async (req, res) => {
   const { room_number, type, price, capacity } = req.body;
   if (!room_number || !type || !price || !capacity)
     return res.status(400).json({ error: 'All fields required' });
+  const priceNum = Number(price), capNum = Number(capacity);
+  if (!Number.isFinite(priceNum) || priceNum <= 0)
+    return res.status(400).json({ error: 'Price must be a number greater than 0' });
+  if (!Number.isInteger(capNum) || capNum < 1)
+    return res.status(400).json({ error: 'Capacity must be a whole number of 1 or more' });
   try {
     await db.prepare('INSERT INTO rooms (room_number, type, price, capacity) VALUES (?,?,?,?)')
-      .run(room_number, type, price, capacity);
+      .run(String(room_number).trim(), String(type).trim(), priceNum, capNum);
     res.json({ message: 'Room added' });
   } catch (e) {
     if (String(e.message).includes('UNIQUE'))
@@ -275,7 +280,13 @@ app.get('/api/bookings', adminOnly, async (req, res) => {
 });
 
 app.put('/api/bookings/:id/cancel', adminOnly, async (req, res) => {
-  await db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(req.params.id);
+  const b = await db.prepare('SELECT * FROM bookings WHERE id = ?').get(req.params.id);
+  if (!b) return res.status(404).json({ error: 'Booking not found' });
+  if (b.status !== 'confirmed')
+    return res.status(400).json({ error: 'Booking is already cancelled' });
+  if (b.stage !== 'booked')
+    return res.status(400).json({ error: 'A guest who has checked in or out cannot be cancelled' });
+  await db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(b.id);
   res.json({ message: 'Booking cancelled' });
 });
 

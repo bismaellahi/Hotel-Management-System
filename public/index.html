@@ -234,6 +234,34 @@ footer b{color:#fff}
  .blob,.rc,.pk,.dc,.win.on,.track{animation:none!important;transition:none!important}
 }
 
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 0}.days button{flex:none}
+.occ{height:8px;background:#dff3e8;border-radius:8px;overflow:hidden;margin-bottom:16px}.occ i{display:block;height:100%;background:var(--hot)}
+.flr{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--bd)}.flr>b{width:64px;flex:none;color:var(--mut)}
+.fr{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.unit{text-align:left;font-family:inherit;border:2px solid;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px}
+.unit strong{font-size:22px}.unit em{font-style:normal;font-weight:700}
+.unit.free{background:#eefaf4;border-color:var(--ok);color:#14452f;cursor:pointer}.unit.free:hover{background:#dff3e8}
+.unit.busy{background:#f3f1ee;border-color:var(--bd);color:#8b8f96}
+#mw{width:84px}#bub{right:70px;bottom:80px}#chat{bottom:132px}
+@media(max-width:700px){header{height:auto;flex-direction:column;padding:8px 10px;gap:4px}header h1{font-size:22px}nav{display:flex;justify-content:space-between;width:100%}nav a{margin:0;padding:6px;font-size:13px}#mw{width:60px}#bub{right:52px;bottom:54px;width:140px}#chat{bottom:100px}}
+.livemap,.budget{background:linear-gradient(145deg,#101c3d,#2b2466 60%,#4a2a6e);color:#fff;border:0}.livemap .mut,.livemap label,.budget label{color:#dcd8f5}
+.days .mood{color:#1b2430}.days .mood.on{background:var(--gold2);border-color:var(--gold2)}
+.meter{display:flex;align-items:center;gap:16px;margin:16px 0;font-size:20px;font-weight:700}
+.ring{width:84px;height:84px;border-radius:50%;background:conic-gradient(#4ade9b calc(var(--p,0)*1%),rgba(255,255,255,.18) 0);display:grid;place-items:center;position:relative}
+.ring::before{content:"";position:absolute;inset:9px;border-radius:50%;background:#1c2150}.ring::after{content:attr(data-t);position:relative;font-size:18px}
+.livemap .flr{background:none;border-bottom:0;border-top:1px solid rgba(255,255,255,.18);width:100%}.livemap .flr>b{color:#f3d48a}
+.unit,.unit.free,.unit.busy{padding:0 0 12px;overflow:hidden;background:#fff;color:#1b2430;border:0;box-shadow:0 10px 24px rgba(0,0,0,.3);transition:transform .2s}
+.unit>strong,.unit>span:not(.top),.unit>em{padding:0 12px}.unit.free:hover{background:#fff;transform:translateY(-5px)}
+.unit .top{position:relative;display:block;height:70px}.unit .top svg{width:48px;fill:#fff;margin:14px 12px}
+.unit .top i{position:absolute;right:8px;top:8px;font-style:normal;font-size:11px;font-weight:700;background:#d5f8e6;color:#12613d;border-radius:20px;padding:3px 9px}
+.unit.busy{opacity:.55;filter:grayscale(1)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}.cc{border:2px solid var(--bd);border-radius:18px;overflow:hidden;text-align:center;padding-bottom:14px}.cc.win1{border-color:var(--gold)}
+.cc .top{color:#fff;font-size:24px;font-weight:700;padding:22px}.bv{display:inline-block;background:var(--gold2);color:#3b2704;border-radius:20px;padding:3px 12px;font-size:12px;margin-top:10px}
+.plan{background:#fff;color:#1b2430;border-radius:16px;padding:16px}.plan h4{margin:8px 0;font-size:18px}.bar{height:8px;background:#eee;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.livemap h3,.budget h3{color:#fff}
+.unit .top.g1,.cc .top.g1{background:linear-gradient(135deg,#0ea5a0,#34d399)}.unit .top.g2,.cc .top.g2{background:linear-gradient(135deg,#2563eb,#38bdf8)}
+.unit .top.g3,.cc .top.g3{background:linear-gradient(135deg,#7c3aed,#ec4899)}.unit .top.g4,.cc .top.g4{background:linear-gradient(135deg,#ea580c,#fbbf24)}
+@media(max-width:700px){.livemap .flr{flex-direction:column;align-items:stretch}.livemap .fr{grid-template-columns:1fr 1fr;gap:10px;padding:0}header nav{flex-wrap:wrap;justify-content:center;overflow:visible}header nav a{font-size:12px;padding:5px 5px;margin:0}}
 </style><script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 </head>
 <body>
@@ -266,17 +294,18 @@ footer b{color:#fff}
 <button class="btn gold" onclick="render(true)">Search</button><button class="btn ghost" onclick="clearS()">Show all</button></div></div>
 <h2 class="sec-t">Find your perfect room</h2><p class="sec-s">Who is travelling? We'll show the rooms that fit.</p>
 <div class="moods" id="moods"></div>
-<div class="rooms" id="rooms"></div>
+<div id="cmpBox" class="card hide"></div><div class="rooms" id="rooms"></div>
+<div class="card budget"><h3>Budget planner</h3><p>Tell us your budget. We pick the best room and as many extras as it can cover.</p>
+<div class="row"><div><label>Total budget (Rs)</label><input type="number" id="bm" value="30000" step="1000"></div><div><label>Nights</label><select id="bn"><option>1</option><option selected>2</option><option>3</option><option>5</option></select></div><div><label>Guests</label><select id="bg"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div><button class="btn gold" onclick="planBudget()">Plan my stay</button></div><div id="plans" class="dgrid"></div></div>
 <div class="card deal"><h3>Deal Finder: cheapest stay in the next 30 days</h3>
 <p class="mut" style="margin:0 0 6px">Tell us how long and how many guests. We scan every room and every date for the lowest price.</p>
 <div class="row"><div><label>Nights</label><select id="dn"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>7</option></select></div>
 <div><label>Guests</label><select id="dg"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
 <button class="btn gold" onclick="findDeals()">Find best deals</button></div>
 <div id="deals" class="dgrid"></div></div>
-<div class="card map"><h3>Live Hotel Map</h3>
-<p class="mut" style="margin:0 0 8px">Our hotel at night. A lit window is a free room, a dark window is booked. Click a lit window to book it.</p>
-<div class="row"><div><label>Night of</label><input type="date" id="md" onchange="drawMap()"></div><div id="mcount" class="mcount"></div></div>
-<div id="bld"></div></div>
+<div class="card livemap"><h3>Live room map</h3><p class="mut">Pick a night to see which rooms are free and what they cost. Tap a green room to book it.</p>
+<div class="days" id="days"></div><div class="row"><div><label>Or choose any date</label><input type="date" id="md" onchange="drawMap()"></div></div>
+<div class="meter"><div id="occ" class="ring"></div><p id="mcount"></p></div><div id="bld"></div></div>
 <h2 class="sec-t">Stay packages</h2><p class="sec-s">Ready-made bundles. One click picks the room and the extras for you.</p>
 <div class="dgrid" id="packs"></div>
 <div id="wall" class="hide"><h2 class="sec-t" style="margin-top:0">What our guests say</h2><p class="sec-s">Real reviews from verified bookings.</p><div class="marq"><div class="track" id="trk"></div></div></div>
@@ -351,7 +380,7 @@ footer b{color:#fff}
 <div class="rq"><div id="qr"></div><p>Show this QR code at the reception desk for quick check-in.<br>Check-in from 2:00 PM &middot; Check-out until 12:00 PM.<br>Keep your booking ID and phone number to write a review.</p></div>
 <div class="rf">Thank you for choosing Taj Mahal. We look forward to hosting you.</div>
 </div>
-<button class="btn gold" onclick="window.print()">Print / Save as PDF</button> <button class="btn ghost" onclick="closeM()">Close</button></div>
+<button class="btn" onclick="shareWa()">Share on WhatsApp</button> <button class="btn gold" onclick="window.print()">Print / Save as PDF</button> <button class="btn ghost" onclick="closeM()">Close</button></div>
 </div></div>
 
 <div id="mw" onclick="toggleChat()" title="Chat with Bello">
@@ -431,7 +460,7 @@ async function render(filter){
    <div class="rb"><h3>Room ${esc(r.room_number)}</h3><p class="mut">Sleeps ${r.capacity} &middot; ${stars(r)}</p>
    <div class="am"><span>WiFi</span><span>AC</span><span>Parking</span></div>
    <div class="price">${ok&&free?rs(quotes[r.id])+' <small>total</small>':'<small>From</small> '+rs(r.price)+' <small>/ night</small>'}</div>`+
-   (free?`<button class="btn gold" onclick="openBook(${r.id})">Book now</button>`:'<span class="tag no">Booked for these dates</span>')+'</div></div>'}).join('')
+   (free?`<button class="btn gold" onclick="openBook(${r.id})">Book now</button>`:'<span class="tag no">Booked for these dates</span>')+`<label class="chk"><input type="checkbox" ${cmp.has(r.id)?'checked':''} onchange="toggleCmp(${r.id},this)">Compare</label></div></div>`}).join('')
    :'<div class="card" style="grid-column:1/-1">No rooms match. Try different dates or another traveller type.</div>'
  }catch(e){$('rooms').innerHTML='<div class="card">'+esc(e.message)+'</div>'}}
 function clearS(){$('sin').value=$('sout').value='';mood='all';drawMoods();render()}
@@ -679,23 +708,39 @@ async function loadWall(){
  }catch(e){}}
 
 /* ---------- Live Hotel Map ---------- */
-const ROOF='<svg class="roof" viewBox="0 -34 300 154" aria-hidden="true"><g fill="#2c5282"><rect x="110" y="40" width="80" height="80"/><path d="M118 44 C118 8 140 -2 150 -2 C160 -2 182 8 182 44 Z" fill="#3a66a8"/><rect x="148" y="-22" width="4" height="22" fill="#e8b960"/><rect x="40" y="52" width="14" height="68" rx="3"/><rect x="246" y="52" width="14" height="68" rx="3"/><path d="M37 52 C37 32 57 32 57 52 Z"/><path d="M243 52 C243 32 263 32 263 52 Z"/><rect x="54" y="92" width="56" height="28"/><rect x="190" y="92" width="56" height="28"/></g><circle cx="150" cy="-18" r="5" fill="#e8b960"/></svg>';
+function shareWa(){window.open('https://wa.me/?text='+encodeURIComponent('Taj Mahal booking '+$('rId').textContent+'\n'+$('doneTxt').innerText),'_blank')}
 async function drawMap(){
  const d=$('md').value||iso(new Date());
+ $('days').innerHTML=Array.from({length:7},(_,k)=>{const x=new Date();x.setDate(x.getDate()+k);const v=iso(x);
+  return `<button class="mood ${v==d?'on':''}" onclick="$('md').value='${v}';drawMap()">${k?x.toLocaleDateString('en',{weekday:'short',day:'numeric'}):'Today'}</button>`}).join('');
  try{
   if(!allRooms.length)allRooms=await api('/api/rooms');
-  const free=new Set((await api(`/api/rooms?checkin=${d}&checkout=${addDay(d)}`)).map(r=>r.id));
+  const free=new Set((await api(`/api/rooms?checkin=${d}&checkout=${addDay(d)}`)).map(r=>r.id)),price={};
+  await Promise.all(allRooms.filter(r=>free.has(r.id)).map(async r=>{price[r.id]=(await api(`/api/quote?room_id=${r.id}&checkin=${d}&checkout=${addDay(d)}`)).total}));
   const fl={};allRooms.forEach(r=>{const f=parseInt(String(r.room_number).trim()[0])||1;(fl[f]=fl[f]||[]).push(r)});
-  let n=0;
-  $('bld').innerHTML=ROOF+Object.keys(fl).map(Number).sort((a,b)=>b-a).map(f=>`<div class="flr"><div class="fl">Floor ${f}</div><div class="fr">`+fl[f].map(r=>{
-   const on=free.has(r.id);if(on)n++;
-   return on?`<div class="win on" style="--i:${n}" onclick="bookDeal(${r.id},'${d}','${addDay(d)}')" title="Click to book"><b>${esc(r.room_number)}</b>${esc(r.type)}<br>${rs(r.price)}</div>`
-    :`<div class="win off"><b>${esc(r.room_number)}</b>${esc(r.type)}<br>Booked</div>`}).join('')+'</div></div>').join('')+'<div class="gnd"><i></i></div>';
-  $('mcount').textContent=n+' of '+allRooms.length+' rooms free on this night'
- }catch(e){$('bld').innerHTML='<p class="mut">'+esc(e.message)+'</p>'}}
+  $('bld').innerHTML=Object.keys(fl).sort((a,b)=>b-a).map(f=>`<div class="flr"><b>Floor ${f}</b><div class="fr">`+fl[f].map(r=>{const on=free.has(r.id);
+   return `<button class="unit ${on?'free':'busy'}" ${on?`onclick="bookDeal(${r.id},'${d}','${addDay(d)}')"`:'disabled'}><span class="top ${tone(r.type)}">${BED}<i>${on?'Available':'Booked'}</i></span><strong>Room ${esc(r.room_number)}</strong><span>${esc(r.type)}, sleeps ${r.capacity}</span><em>${on?rs(price[r.id]):'Not available'}</em></button>`}).join('')+'</div></div>').join('');
+  $('mcount').textContent=free.size+' of '+allRooms.length+' rooms free';
+  const pc=allRooms.length?Math.round(free.size/allRooms.length*100):0;$('occ').style.setProperty('--p',pc);$('occ').dataset.t=pc+'%'
+ }catch(e){$('bld').textContent=e.message}}
 
-/* ---------- Deal Finder ---------- */
-const calCache={};
+const cmp=new Set();
+function toggleCmp(id,el){if(el.checked){if(cmp.size>=3){el.checked=false;return alert('You can compare up to 3 rooms.')}cmp.add(id)}else cmp.delete(id);drawCmp()}
+function drawCmp(){const l=allRooms.filter(r=>cmp.has(r.id)),b=$('cmpBox');b.classList.toggle('hide',!l.length);
+ const min=Math.min(...l.map(r=>r.price/r.capacity));
+ b.innerHTML='<h3>Compare rooms</h3><div class="cgrid">'+l.map(r=>`<div class="cc ${r.price/r.capacity==min?'win1':''}"><div class="top ${tone(r.type)}">Room ${esc(r.room_number)}</div>${r.price/r.capacity==min?'<b class="bv">Best value</b>':''}<p>${esc(r.type)}, sleeps ${r.capacity}</p><p class="total">${rs(r.price)} <small>/ night</small></p><p>${rs(Math.round(r.price/r.capacity))} per guest</p><p class="mut">${stars(r)}</p><button class="btn gold" onclick="openBook(${r.id})">Book</button></div>`).join('')+'</div>'}
+async function planBudget(){
+ const max=+$('bm').value,n=+$('bn').value,g=+$('bg').value,box=$('plans');
+ if(!(max>0))return box.textContent='Enter your total budget.';
+ try{const a=$('sin').value||iso(new Date());let z=a;for(let k=0;k<n;k++)z=addDay(z);
+  const free=(await api(`/api/rooms?checkin=${a}&checkout=${z}`)).filter(r=>r.capacity>=g),out=[];
+  for(const r of free){let t=(await api(`/api/quote?room_id=${r.id}&checkin=${a}&checkout=${z}`)).total;if(t>max)continue;const ex=[];
+   for(const v of [...SVC].sort((x,y)=>x.price-y.price))if(t+v.price<=max){t+=v.price;ex.push(v)}out.push({r,t,ex})}
+  out.sort((x,y)=>y.r.price-x.r.price);
+  box.innerHTML=out.length?out.slice(0,3).map((o,k)=>`<div class="plan">${k?'':'<b class="bv">Top pick</b>'}<h4>Room ${esc(o.r.room_number)}, ${esc(o.r.type)}</h4><p>${o.ex.map(v=>esc(v.name)).join(', ')||'Room only'}</p><p class="total">${rs(o.t)}</p><div class="bar"><i style="width:${o.t/max*100}%"></i></div><small>${rs(max-o.t)} left over</small><br><button class="btn gold sm" onclick='usePlan(${o.r.id},"${a}","${z}",${JSON.stringify(o.ex.map(v=>v.id))})'>Book this plan</button></div>`).join(''):'No free room fits this budget. Try fewer nights or a higher amount.'
+ }catch(e){box.textContent=e.message}}
+function usePlan(id,a,b,ex){bookDeal(id,a,b);document.querySelectorAll('#svc input').forEach(x=>x.checked=ex.includes(x.value));mq()}
+
 async function findDeals(){
  const n=+$('dn').value,g=+$('dg').value,box=$('deals');
  box.innerHTML='<p class="mut">Scanning all rooms...</p>';
@@ -749,7 +794,7 @@ function ask(t){add('me',t);const dots=document.createElement('div');dots.classN
 function send(){const t=$('cin').value.trim();if(!t)return false;$('cin').value='';ask(t);return false}
 function toggleChat(){const b=$('bub');if(b)b.remove();$('chat').classList.toggle('hide')}
 add('bot','Hello! I am Bello, your Taj Mahal bellboy. How can I help you today?');
-setTimeout(()=>{const b=$('bub');if(b)b.style.display='none'},9000);
+setTimeout(()=>{const b=$('bub');if(b)b.style.display='none'},4000);
 
 $('sin').min=$('sout').min=$('md').min=iso(new Date());$('md').value=iso(new Date());
 drawMoods();drawMap();
